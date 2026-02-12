@@ -83,3 +83,27 @@ Testing with Postman confirmed that CRUD operations work correctly.
 The assignment improved my confidence in combining theory with practical implementation.
 
 ---
+
+## Soft Delete Feature
+
+**Objective**  
+Enhance the application by implementing a soft delete mechanism instead of permanently removing records.
+
+**Implementation**
+- Added `isDeleted` field to `Patient` entity.
+- Updated database schema (`patients` table) with `is_deleted BOOLEAN DEFAULT FALSE`.
+- Modified repository methods:
+    - Retrieval (`getAll`, `getById`) excludes records where `is_deleted = true`.
+    - Delete operation sets `is_deleted = true` instead of removing the record.
+- Service layer prevents updates on deleted records.
+- Controller endpoints (`DELETE /api/patients/{id}`) now perform logical deletion.
+
+**Demo (Postman + SQL)**
+1. Delete patient → `DELETE /api/patients/{id}`  
+  ![img_9.png](img_9.png)
+
+2. Get all patients  → patient no longer visible  
+   ![img_10.png](img_10.png)
+
+3. Check database → `SELECT * FROM patients;` shows record with `is_deleted = true`  
+  ![img_11.png](img_11.png)

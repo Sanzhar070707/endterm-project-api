@@ -24,14 +24,14 @@ public class PatientService {
 
     // READ ALL
     public List<Patient> getAllPatients() {
-        return patientRepository.getAll();
+        return patientRepository.getAll(); // возвращает только активных (is_deleted = false)
     }
 
     // READ BY ID
     public Patient getPatientById(int id) {
         Patient patient = patientRepository.getById(id);
-        if (patient == null) {
-            throw new ResourceNotFoundException("Patient with ID " + id + " not found");
+        if (patient == null || patient.isDeleted()) {
+            throw new ResourceNotFoundException("Patient with ID " + id + " not found or deleted");
         }
         return patient;
     }
@@ -40,14 +40,22 @@ public class PatientService {
     public void updatePatient(int id, Patient patient) {
         try {
             patient.validate();
+            Patient existing = patientRepository.getById(id);
+            if (existing == null || existing.isDeleted()) {
+                throw new ResourceNotFoundException("Cannot update deleted or non-existing patient");
+            }
             patientRepository.update(id, patient);
         } catch (IllegalArgumentException e) {
             throw new InvalidInputException(e.getMessage());
         }
     }
 
-    // DELETE
+    // DELETE (soft delete)
     public void deletePatient(int id) {
-        patientRepository.delete(id);
+        Patient existing = patientRepository.getById(id);
+        if (existing == null || existing.isDeleted()) {
+            throw new ResourceNotFoundException("Patient with ID " + id + " not found or already deleted");
+        }
+        patientRepository.delete(id); // ставим is_deleted = true
     }
 }

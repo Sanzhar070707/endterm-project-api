@@ -6,6 +6,7 @@ public class Patient extends BaseEntity implements Validatable {
     private String lastName;
     private LocalDate birthDate;
     private String phone;
+    private boolean isDeleted = false; // новое поле для soft delete
 
     public Patient(int id, String firstName, String lastName, LocalDate birthDate, String phone) {
         super(id, firstName); // BaseEntity хранит id и name (name = firstName)
@@ -17,7 +18,8 @@ public class Patient extends BaseEntity implements Validatable {
     @Override
     public void printInfo() {
         System.out.println("ID: " + getId() + ", Patient: " + getFirstName() + " " + lastName +
-                ", BirthDate: " + birthDate + ", Phone: " + phone);
+                ", BirthDate: " + birthDate + ", Phone: " + phone +
+                ", Deleted: " + isDeleted);
     }
 
     @Override
@@ -57,4 +59,7 @@ public class Patient extends BaseEntity implements Validatable {
     public int getId() {
         return super.getId(); // получаем id из BaseEntity
     }
+
+    public boolean isDeleted() { return isDeleted; }
+    public void setDeleted(boolean deleted) { this.isDeleted = deleted; }
 }

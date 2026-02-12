@@ -3,18 +3,18 @@ package org.example.repository;
 import org.example.model.Patient;
 import org.example.utils.DatabaseConnection;
 import org.example.exception.DatabaseOperationException;
-import org.springframework.stereotype.Repository; // <--- добавляем импорт
+import org.springframework.stereotype.Repository;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-@Repository   // <--- добавляем аннотацию
+@Repository
 public class PatientRepository implements CrudRepository<Patient> {
 
     @Override
     public void create(Patient patient) {
-        String sql = "INSERT INTO patients (first_name, last_name, birth_date, phone) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO patients (first_name, last_name, birth_date, phone, is_deleted) VALUES (?, ?, ?, ?, false)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
@@ -31,7 +31,7 @@ public class PatientRepository implements CrudRepository<Patient> {
     @Override
     public List<Patient> getAll() {
         List<Patient> patients = new ArrayList<>();
-        String sql = "SELECT * FROM patients";
+        String sql = "SELECT * FROM patients WHERE is_deleted = false";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
@@ -44,6 +44,7 @@ public class PatientRepository implements CrudRepository<Patient> {
                         rs.getDate("birth_date").toLocalDate(),
                         rs.getString("phone")
                 );
+                p.setDeleted(rs.getBoolean("is_deleted"));
                 patients.add(p);
             }
         } catch (SQLException e) {
@@ -54,20 +55,22 @@ public class PatientRepository implements CrudRepository<Patient> {
 
     @Override
     public Patient getById(int id) {
-        String sql = "SELECT * FROM patients WHERE patient_id = ?";
+        String sql = "SELECT * FROM patients WHERE patient_id = ? AND is_deleted = false";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, id);
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
-                return new Patient(
+                Patient p = new Patient(
                         rs.getInt("patient_id"),
                         rs.getString("first_name"),
                         rs.getString("last_name"),
                         rs.getDate("birth_date").toLocalDate(),
                         rs.getString("phone")
                 );
+                p.setDeleted(rs.getBoolean("is_deleted"));
+                return p;
             }
         } catch (SQLException e) {
             throw new DatabaseOperationException("Error fetching patient by ID", e);
@@ -77,7 +80,7 @@ public class PatientRepository implements CrudRepository<Patient> {
 
     @Override
     public void update(int id, Patient patient) {
-        String sql = "UPDATE patients SET first_name = ?, last_name = ?, birth_date = ?, phone = ? WHERE patient_id = ?";
+        String sql = "UPDATE patients SET first_name = ?, last_name = ?, birth_date = ?, phone = ? WHERE patient_id = ? AND is_deleted = false";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
@@ -94,14 +97,14 @@ public class PatientRepository implements CrudRepository<Patient> {
 
     @Override
     public void delete(int id) {
-        String sql = "DELETE FROM patients WHERE patient_id = ?";
+        String sql = "UPDATE patients SET is_deleted = true WHERE patient_id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
             stmt.setInt(1, id);
             stmt.executeUpdate();
         } catch (SQLException e) {
-            throw new DatabaseOperationException("Error deleting patient", e);
+            throw new DatabaseOperationException("Error soft deleting patient", e);
         }
     }
 }
